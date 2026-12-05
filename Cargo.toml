@@ -23,8 +23,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 # Blitz, pinned. All five crates must share one git source + rev so they resolve
 # to a single checkout — mixing revs gives you two incompatible copies of
 # blitz-traits and a wall of trait-mismatch errors.
-blitz-dom = { git = "https://github.com/dioxuslabs/blitz", rev = "c27b4ca14158dc457f35c78eb32b8c4fec906b7e" }
-blitz-html = { git = "https://github.com/dioxuslabs/blitz", rev = "c27b4ca14158dc457f35c78eb32b8c4fec906b7e" }
+blitz-dom = { git = "https://github.com/dioxuslabs/blitz", rev = "56fe76f189d1c5b092d82d96f59b77728e5adcce" }
+blitz-html = { git = "https://github.com/dioxuslabs/blitz", rev = "56fe76f189d1c5b092d82d96f59b77728e5adcce" }
 # NOTE: blitz-net is deliberately NOT a dependency. It sets reqwest's
 # `native-tls` feature on its dependency line, unconditionally rather than
 # behind a cargo feature, so depending on it puts OpenSSL in the graph and
@@ -34,20 +34,17 @@ blitz-html = { git = "https://github.com/dioxuslabs/blitz", rev = "c27b4ca14158d
 # blitz_traits::net::NetProvider against this crate's own reqwest instead.
 # Re-check that crate's manifest when bumping the pin: if it ever gates TLS
 # behind a feature, src/net.rs can go away.
-blitz-paint = { git = "https://github.com/dioxuslabs/blitz", rev = "c27b4ca14158dc457f35c78eb32b8c4fec906b7e" }
-blitz-traits = { git = "https://github.com/dioxuslabs/blitz", rev = "c27b4ca14158dc457f35c78eb32b8c4fec906b7e" }
+blitz-paint = { git = "https://github.com/dioxuslabs/blitz", rev = "56fe76f189d1c5b092d82d96f59b77728e5adcce" }
+blitz-traits = { git = "https://github.com/dioxuslabs/blitz", rev = "56fe76f189d1c5b092d82d96f59b77728e5adcce" }
 
-# AnyRender is declared against the same git source that blitz-paint uses, which
-# is the main branch. The source must be the same as blitz's. A different one,
-# such as crates.io or a pinned rev, puts two distinct `anyrender` crates in the
-# graph. `PaintScene` from one is not `PaintScene` from the other, and
-# `paint_scene(scene, ...)` stops compiling. Cargo does not allow a patch that
-# points at the same git source, so the commit is pinned in Cargo.lock, not here:
-#   cargo update -p anyrender --precise <commit>
-# Until blitz 0.3.0-beta.4 blitz used crates.io, and a [patch.crates-io] entry
-# pinned the rev.
-anyrender = { git = "https://github.com/DioxusLabs/anyrender", branch = "main" }
-anyrender_vello_cpu = { git = "https://github.com/DioxusLabs/anyrender", branch = "main", features = ["multithreading"] }
+# AnyRender comes from crates.io, as it does for blitz-paint, so the two share one
+# copy. If blitz-paint used a different source, such as a git branch, this crate
+# would need the same source. Two copies put two distinct `anyrender` crates in
+# the graph: `PaintScene` from one is not `PaintScene` from the other, and
+# `paint_scene(scene, ...)` stops compiling. Blitz used a git branch of AnyRender
+# from 0.3.0-beta.4 until the 0.15 release, and this crate followed it.
+anyrender = "0.15.0"
+anyrender_vello_cpu = { version = "0.19.0", features = ["multithreading"] }
 
 # Must match the peniko that AnyRender and Blitz resolve to, since `Fill`,
 # `Rect` and `Color` cross the boundary between them.
@@ -100,7 +97,7 @@ tracing-subscriber = { version = "0.3", optional = true }
 
 # fontique is already in the graph through blitz. It is named here only so that
 # the `fontconfig-dlopen` feature below can switch on its feature of that name.
-fontique = { version = "0.12", default-features = false, optional = true }
+fontique = { version = "0.14", default-features = false, optional = true }
 
 [features]
 default = ["tls-aws-lc"]
@@ -141,21 +138,12 @@ tracing = ["dep:tracing-subscriber"]
 fontconfig-dlopen = ["dep:fontique", "fontique/fontconfig-dlopen"]
 
 [patch.crates-io]
-# Blitz builds against a development branch of vello, because glifo 0.4.0 with
-# the embolden change is not released yet (DioxusLabs/vello, branch
-# devin/glifo-0.4.0-embolden-2049). These three crates must come from that one
-# checkout. Blitz also patches vello_gpu, which this crate does not use. The rev is the one in the Cargo.lock of the pinned blitz, so this
-# builds what upstream builds. Drop the three lines when glifo 0.4.0 or newer is
-# on crates.io and blitz stops patching it.
-glifo = { git = "https://github.com/dioxuslabs/vello", rev = "be500db2b3a9cb3613de0e2c43f9358635c1f309" }
-vello_common = { git = "https://github.com/dioxuslabs/vello", rev = "be500db2b3a9cb3613de0e2c43f9358635c1f309" }
-vello_cpu = { git = "https://github.com/dioxuslabs/vello", rev = "be500db2b3a9cb3613de0e2c43f9358635c1f309" }
 # Uncomment as needed. Which of these appear depends on which blitz-paint
 # features are enabled; cargo warns about patches it didn't use, so add them
 # only when a duplicate actually shows up in `cargo tree`.
-# anyrender_svg = { git = "https://github.com/dioxuslabs/anyrender", rev = "3e7fc16bc0223aaf0f053f1162b36146070e2f75" }
-# anyrender_serialize = { git = "https://github.com/dioxuslabs/anyrender", rev = "3e7fc16bc0223aaf0f053f1162b36146070e2f75" }
-# wgpu_context = { git = "https://github.com/dioxuslabs/anyrender", rev = "3e7fc16bc0223aaf0f053f1162b36146070e2f75" }
+# anyrender_svg = { git = "https://github.com/dioxuslabs/anyrender", rev = "<commit>" }
+# anyrender_serialize = { git = "https://github.com/dioxuslabs/anyrender", rev = "<commit>" }
+# wgpu_context = { git = "https://github.com/dioxuslabs/anyrender", rev = "<commit>" }
 
 # --- Profiles -----------------------------------------------------------------
 # Previously inherited from the blitz workspace; redefined here. Note that none

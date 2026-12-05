@@ -754,6 +754,9 @@ fn render(
                     color,
                     Default::default(),
                     &Rect::new(0.0, 0.0, render_width as f64, render_height as f64),
+                    // Since AnyRender 0.15 a fill says whether its edges are
+                    // anti-aliased. Enabled is what the call did before.
+                    anyrender::AntiAliasing::Enabled,
                 );
             }
             paint_scene(
